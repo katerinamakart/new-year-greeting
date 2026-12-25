@@ -1,7 +1,10 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const video=$('film'),screen=$('screen'),ctx=screen.getContext('2d'),W=1280,H=720;
-let name='Рома',gender='boy',photo=null,url=null,rotation=0;
+let name='Рома',gender='boy',photo=null,rotation=0;
+let photos=[],previewIndex=0,photosLoading=false;
+const MAX_PHOTOS=5,PHOTO_START=44.5,PHOTO_END=67.6,PHOTO_FADE=.65;
+function sequenceAt(time,count){if(count<=1)return {index:0,next:0,blend:0};const slot=(PHOTO_END-PHOTO_START)/count;const pos=Math.max(0,Math.min(PHOTO_END-PHOTO_START-.0001,time-PHOTO_START));const index=Math.min(count-1,Math.floor(pos/slot)),offset=pos-index*slot;const a=index<count-1?Math.max(0,Math.min(1,(offset-(slot-PHOTO_FADE))/PHOTO_FADE)):0;return {index,next:Math.min(count-1,index+1),blend:a*a*(3-2*a)}}
 const EDIT_TIMELINE=[{"start":0.0,"end":19.05,"src0":0.0,"src1":19.05,"tag":""},{"start":19.05,"end":20.7,"src0":19.05,"src1":21.6,"tag":"karam1","role":"karam","line":"Давайте наряжать ёлку!","altline":"Давайте наряжать ёлку!"},{"start":20.7,"end":21.5,"src0":21.6,"src1":22.4,"tag":""},{"start":21.5,"end":22.85,"src0":22.4,"src1":24.5,"tag":"kor1","role":"kor","line":"Я принёс игрушки!","altline":"Я принёс игрушки!"},{"start":22.85,"end":23.9,"src0":24.5,"src1":25.55,"tag":""},{"start":23.9,"end":25.55,"src0":25.55,"src1":28.0,"tag":"comp1","role":"comp","line":"А я повешу гирлянду!","altline":"А я повешу гирлянду!"},{"start":25.55,"end":26.75,"src0":28.0,"src1":29.2,"tag":""},{"start":26.75,"end":30.1,"src0":29.2,"src1":32.5,"tag":"karam2","role":"karam","line":"А давайте поздравим всех наших друзей с Новым годом!","altline":"А давайте поздравим всех наших друзей с Новым годом!"},{"start":30.1,"end":30.65,"src0":32.5,"src1":33.05,"tag":""},{"start":30.65,"end":31.95,"src0":33.05,"src1":34.35,"tag":"kor2","role":"kor","line":"Отличная идея!","altline":"Отличная идея!"},{"start":31.95,"end":32.7,"src0":34.35,"src1":35.1,"tag":""},{"start":32.7,"end":35.5,"src0":35.1,"src1":38.05,"tag":"comp2","role":"comp","line":"Сейчас проверим, никого ли мы не забыли.","altline":"Сейчас проверим, никого ли мы не забыли."},{"start":35.5,"end":40.5,"src0":38.05,"src1":43.05,"tag":""},{"start":40.5,"end":42.65,"src0":43.05,"src1":45.7,"tag":"comp3","role":"comp","line":"Лапочка, Сажик, Горчица…","altline":"Лапочка, Сажик, Горчица…"},{"start":42.65,"end":43.0,"src0":45.7,"src1":46.05,"tag":""},{"start":43.0,"end":46.85,"src0":46.05,"src1":49.6,"tag":"karam3","role":"karam","line":"Ой, точно! Рома! Его тоже надо поздравить!","altline":"Ой, точно! Вот кого ещё нужно поздравить!"},{"start":46.85,"end":47.2,"src0":49.6,"src1":49.95,"tag":""},{"start":47.2,"end":51.15,"src0":49.95,"src1":54.15,"tag":"kor3","role":"kor","line":"Мы часто видимся, придумываем новые идеи и учимся новому!","altline":"Мы часто видимся, придумываем новые идеи и учимся новому!"},{"start":51.15,"end":51.35,"src0":54.15,"src1":54.35,"tag":""},{"start":51.35,"end":55.45,"src0":54.35,"src1":59.35,"tag":"shared","role":"all","line":"Дорогой наш друг Рома! С наступающим Новым годом!","altline":"С наступающим Новым годом!"},{"start":55.45,"end":61.4,"src0":59.4,"src1":64.15,"tag":"wish-comp","role":"comp","line":"Желаем тебе интересных открытий, добрых друзей и самых замечательных приключений!","altline":"Желаем тебе интересных открытий, добрых друзей и самых замечательных приключений!"},{"start":61.4,"end":63.75,"src0":59.4,"src1":64.15,"tag":"wish-kor","role":"kor","line":"Мы всегда ждём от тебя новых идей!","altline":"Мы всегда ждём от тебя новых идей!"},{"start":63.75,"end":67.6,"src0":59.4,"src1":64.15,"tag":"wish-karam","role":"karam","line":"Пусть в новом году сбываются твои самые заветные мечты!","altline":"Пусть в новом году сбываются твои самые заветные мечты!"},{"start":67.6,"end":74.3,"src0":68.5,"src1":75.2,"tag":""}];
 const DURATION=74.3;
 let currentMode='roma';
@@ -42,26 +45,19 @@ function branch(x,y,flip=1,scale=1){
  for(let [xx,yy] of [[34,9],[40,23],[50,15]]){dot(xx,yy,7,'#ad3d44');dot(xx-2,yy-2,2,'#ffb6a2')}
  ctx.restore()
 }
+function drawPhotoInside(item,x,y,w,h,alpha=1){
+ if(!item)return;const img=item.image,rot=item.rotation,sw=img.naturalWidth,sh=img.naturalHeight,sideways=rot%180!==0;
+ ctx.save();ctx.globalAlpha*=alpha;ctx.beginPath();ctx.roundRect(x+4,y+4,w-8,h-8,11);ctx.clip();ctx.fillStyle='#e6f0e7';ctx.fillRect(x,y,w,h);
+ ctx.translate(x+w/2,y+h/2);ctx.rotate(rot*Math.PI/180);const k=Math.min((sideways?h-8:w-8)/sw,(sideways?w-8:h-8)/sh);
+ ctx.drawImage(img,-sw*k/2,-sh*k/2,sw*k,sh*k);ctx.restore()
+}
 function festivePhoto(x,y,w,h){
- if(photo){
-   const sw=photo.naturalWidth,sh=photo.naturalHeight,sideways=rotation%180!==0;
-   const aspect=sideways?sh/sw:sw/sh;
-   let fw=Math.min(w,h*aspect),fh=Math.min(h,w/aspect);
-   x+=(w-fw)/2;y+=(h-fh)/2;w=fw;h=fh;
- }
- rect(x-8,y-8,w+16,h+16,20,'#b88d42');rect(x-5,y-5,w+10,h+10,18,'#f4dda0');
- rect(x,y,w,h,14,'#e6f0e7');strokeRect(x,y,w,h,14,'#ffffff',3);
- if(photo){
-   ctx.save();ctx.beginPath();ctx.roundRect(x+4,y+4,w-8,h-8,11);ctx.clip();
-   ctx.translate(x+w/2,y+h/2);ctx.rotate(rotation*Math.PI/180);
-   const sw=photo.naturalWidth,sh=photo.naturalHeight,sideways=rotation%180!==0;
-   const k=Math.min((sideways?h-8:w-8)/sw,(sideways?w-8:h-8)/sh);
-   ctx.drawImage(photo,-sw*k/2,-sh*k/2,sw*k,sh*k);ctx.restore()
- }else{
-   dot(x+w/2,y+h*.38,Math.min(w,h)*.15,'#99bfad');
-   ctx.beginPath();ctx.ellipse(x+w/2,y+h*.73,w*.23,h*.19,0,0,Math.PI*2);ctx.fillStyle='#99bfad';ctx.fill();
-   label('Фото ребёнка',x+w/2,y+h-22,19,'#53756a','center',w-16)
- }
+ const q=sequenceAt(video.currentTime,photos.length),item=photos[q.index];
+ if(photos.length===1){const img=item.image,sideways=item.rotation%180!==0;const aspect=sideways?img.naturalHeight/img.naturalWidth:img.naturalWidth/img.naturalHeight;
+  let fw=Math.min(w,h*aspect),fh=Math.min(h,w/aspect);x+=(w-fw)/2;y+=(h-fh)/2;w=fw;h=fh;}
+ rect(x-8,y-8,w+16,h+16,20,'#b88d42');rect(x-5,y-5,w+10,h+10,18,'#f4dda0');rect(x,y,w,h,14,'#e6f0e7');strokeRect(x,y,w,h,14,'#ffffff',3);
+ if(item){drawPhotoInside(item,x,y,w,h);if(q.blend>0)drawPhotoInside(photos[q.next],x,y,w,h,q.blend)}
+ else{dot(x+w/2,y+h*.38,Math.min(w,h)*.15,'#99bfad');ctx.beginPath();ctx.ellipse(x+w/2,y+h*.73,w*.23,h*.19,0,0,Math.PI*2);ctx.fillStyle='#99bfad';ctx.fill();label('Фото ребёнка',x+w/2,y+h-22,19,'#53756a','center',w-16)}
 }
 function bauble(x,y,r,base){
  ctx.save();ctx.strokeStyle='#c2a15a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-r-64);ctx.lineTo(x,y-r-6);ctx.stroke();rect(x-6,y-r-7,12,8,2,'#b7954c');
@@ -124,11 +120,21 @@ $('play').addEventListener('click',()=>video.paused?start(video.ended):video.pau
 $('stop').onclick=()=>{video.pause();video.currentTime=0};
 $('seek').oninput=e=>{video.currentTime=Number(e.target.value)};
 $('fullscreen').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if($('stage').requestFullscreen){try{await $('stage').requestFullscreen();return}catch{}}$('status').textContent='Поверни телефон горизонтально для просмотра на широком экране.'};
-function updateThumb(){const img=$('thumb').querySelector('img');if(img)img.style.transform='rotate('+rotation+'deg)'}
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);const img=new Image();img.onload=()=>{photo=img;rotation=0;$('thumb').replaceChildren();const clone=img.cloneNode();$('thumb').append(clone);$('filename').textContent=f.name;$('rotate').hidden=false;$('remove').hidden=false;$('status').textContent='Фото загружено только в браузер. При необходимости поверни его.'};img.onerror=()=>{$('status').textContent='Не удалось открыть фото. Попробуй JPG или PNG.'};img.src=url};
-$('rotate').onclick=()=>{rotation=(rotation+90)%360;updateThumb()};
-$('remove').onclick=()=>{photo=null;if(url)URL.revokeObjectURL(url);url=null;$('file').value='';$('thumb').textContent='📷';$('filename').textContent='Выбрать фотографию';$('rotate').hidden=true;$('remove').hidden=true};
-
+function updateThumb(){
+ const item=photos[previewIndex];$('thumb').replaceChildren();if(item){const clone=item.image.cloneNode();clone.style.transform='rotate('+item.rotation+'deg)';$('thumb').append(clone);$('filename').textContent=photos.length===1?item.name:'Добавлено фотографий: '+photos.length+' из '+MAX_PHOTOS}else{$('thumb').textContent='📷';$('filename').textContent='Выбрать фотографии'}
+ $('rotate').hidden=!item;$('remove').hidden=!item;$('photoNav').hidden=photos.length<2;$('photoCounter').textContent=(previewIndex+1)+' / '+photos.length;$('prevPhoto').disabled=previewIndex<=0;$('nextPhoto').disabled=previewIndex>=photos.length-1;
+}
+function readPhoto(file){return new Promise(resolve=>{const blobURL=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({image:img,url:blobURL,name:file.name,rotation:0});img.onerror=()=>{URL.revokeObjectURL(blobURL);resolve(null)};img.src=blobURL})}
+$('file').onchange=async e=>{
+ if(exportJob||photosLoading)return;const selection=Array.from(e.target.files||[]);e.target.value='';if(!selection.length)return;
+ const free=MAX_PHOTOS-photos.length;if(free<=0){$('status').textContent='Можно добавить до пяти фотографий. Удали одну, чтобы выбрать другую.';return}
+ photosLoading=true;$('export').disabled=true;$('status').textContent='Загружаем фотографии…';
+ const results=await Promise.all(selection.slice(0,free).map(readPhoto));const added=results.filter(Boolean);photos.push(...added);previewIndex=0;photosLoading=false;$('export').disabled=false;updateThumb();
+ $('status').textContent=added.length?('Добавлено '+photos.length+' из '+MAX_PHOTOS+' фотографий. '+(selection.length>free?'Лишние фотографии не добавлены. ':'')+(results.some(x=>!x)?'Некоторые фотографии не открылись. ':'' )+'Они остаются на устройстве.'):'Не удалось открыть выбранные фотографии. Попробуй JPG или PNG.';
+};
+$('prevPhoto').onclick=()=>{if(previewIndex>0){previewIndex--;updateThumb()}};$('nextPhoto').onclick=()=>{if(previewIndex<photos.length-1){previewIndex++;updateThumb()}};
+$('rotate').onclick=()=>{const item=photos[previewIndex];if(item){item.rotation=(item.rotation+90)%360;updateThumb()}};
+$('remove').onclick=()=>{const [item]=photos.splice(previewIndex,1);if(item)URL.revokeObjectURL(item.url);previewIndex=Math.max(0,Math.min(previewIndex,photos.length-1));updateThumb();$('status').textContent='Осталось фотографий: '+photos.length+'.'};
 
 // Browser-local composition of the exact selected greeting; no photo/name uploads.
 let exportJob=null, exportAudio=null, audioSource=null, saveURL=null, savedFile=null;
@@ -140,8 +146,8 @@ function captureExportFrame(){
  $('exportprogress').value=progress;$('exportstatus').textContent='Создаём видео: '+progress+'%. Не закрывай страницу и не блокируй экран.';
 }
 function setExportLock(locked){
- for(const el of [$('play'),$('stop'),$('seek'),$('export'),$('name'),$('file'),$('rotate'),$('remove'),...document.querySelectorAll('#form [name=gender],#form button[type=submit]')])el.disabled=locked;
- $('cancelExport').hidden=!locked;
+ for(const el of [$('play'),$('stop'),$('seek'),$('export'),$('name'),$('file'),$('rotate'),$('remove'),$('prevPhoto'),$('nextPhoto'),...document.querySelectorAll('#form [name=gender],#form button[type=submit]')])el.disabled=locked;
+ $('cancelExport').hidden=!locked;if(!locked)updateThumb();
 }
 function resetExportResult(){if(saveURL)URL.revokeObjectURL(saveURL);saveURL=null;savedFile=null;$('savefile').hidden=true;$('sharefile').hidden=true;$('exportprogress').value=0}
 function audioForExport(){
@@ -184,7 +190,7 @@ function waitForSeek(){return !video.seeking?Promise.resolve():new Promise((reso
  const clear=()=>{clearTimeout(timer);video.removeEventListener('seeked',ok)};const ok=()=>{clear();resolve()};video.addEventListener('seeked',ok,{once:true})
 })}
 async function exportGreeting(){
- if(exportJob)return;apply();resetExportResult();$('exportpanel').hidden=false;
+ if(exportJob||photosLoading)return;apply();resetExportResult();$('exportpanel').hidden=false;
  if(!window.MediaRecorder||!exportCanvas.captureStream){$('exportstatus').textContent='Запись видео в этом браузере недоступна. Открой эту страницу в Safari или Chrome.';return}
  const job={name,recording:false,chunks:[],cancelled:false};exportJob=job;setExportLock(true);$('exportstatus').textContent='Подготавливаем видео…';
  try{
