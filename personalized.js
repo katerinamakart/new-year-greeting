@@ -13,7 +13,8 @@ const NAME_MODES={
  'костя':{mode:'kostya',spoken:'Костя',gender:'boy'},'константин':{mode:'kostya',spoken:'Костя',gender:'boy'},
  'андрей':{mode:'andrey',spoken:'Андрей',gender:'boy'},'аделина':{mode:'adelina',spoken:'Аделина',gender:'girl'},
  'марк':{mode:'mark',spoken:'Марк',gender:'boy'},'максим':{mode:'maksim',spoken:'Максим',gender:'boy'},
- 'егор':{mode:'egor',spoken:'Егор',gender:'boy'},'ваня':{mode:'vanya',spoken:'Ваня',gender:'boy'},'иван':{mode:'vanya',spoken:'Ваня',gender:'boy'}
+ 'егор':{mode:'egor',spoken:'Егор',gender:'boy'},'ваня':{mode:'vanya',spoken:'Ваня',gender:'boy'},'иван':{mode:'vanya',spoken:'Ваня',gender:'boy'},
+ 'лёня':{mode:'lenya',spoken:'Лёня',gender:'boy'},'леня':{mode:'lenya',spoken:'Лёня',gender:'boy'},'леонид':{mode:'lenya',spoken:'Лёня',gender:'boy'},'марта':{mode:'marta',spoken:'Марта',gender:'girl'}
 };
 function lookupName(value){const k=value.trim().toLocaleLowerCase('ru-RU');return Object.prototype.hasOwnProperty.call(NAME_MODES,k)?NAME_MODES[k]:null}
 function namedMode(){return lookupName(name)?.mode||'general'}
