@@ -8,7 +8,18 @@ function sequenceAt(time,count){if(count<=1)return {index:0,next:0,blend:0};cons
 const EDIT_TIMELINE=[{"start":0.0,"end":19.05,"src0":0.0,"src1":19.05,"tag":""},{"start":19.05,"end":20.7,"src0":19.05,"src1":21.6,"tag":"karam1","role":"karam","line":"Давайте наряжать ёлку!","altline":"Давайте наряжать ёлку!"},{"start":20.7,"end":21.5,"src0":21.6,"src1":22.4,"tag":""},{"start":21.5,"end":22.85,"src0":22.4,"src1":24.5,"tag":"kor1","role":"kor","line":"Я принёс игрушки!","altline":"Я принёс игрушки!"},{"start":22.85,"end":23.9,"src0":24.5,"src1":25.55,"tag":""},{"start":23.9,"end":25.55,"src0":25.55,"src1":28.0,"tag":"comp1","role":"comp","line":"А я повешу гирлянду!","altline":"А я повешу гирлянду!"},{"start":25.55,"end":26.75,"src0":28.0,"src1":29.2,"tag":""},{"start":26.75,"end":30.1,"src0":29.2,"src1":32.5,"tag":"karam2","role":"karam","line":"А давайте поздравим всех наших друзей с Новым годом!","altline":"А давайте поздравим всех наших друзей с Новым годом!"},{"start":30.1,"end":30.65,"src0":32.5,"src1":33.05,"tag":""},{"start":30.65,"end":31.95,"src0":33.05,"src1":34.35,"tag":"kor2","role":"kor","line":"Отличная идея!","altline":"Отличная идея!"},{"start":31.95,"end":32.7,"src0":34.35,"src1":35.1,"tag":""},{"start":32.7,"end":35.5,"src0":35.1,"src1":38.05,"tag":"comp2","role":"comp","line":"Сейчас проверим, никого ли мы не забыли.","altline":"Сейчас проверим, никого ли мы не забыли."},{"start":35.5,"end":40.5,"src0":38.05,"src1":43.05,"tag":""},{"start":40.5,"end":42.65,"src0":43.05,"src1":45.7,"tag":"comp3","role":"comp","line":"Лапочка, Сажик, Горчица…","altline":"Лапочка, Сажик, Горчица…"},{"start":42.65,"end":43.0,"src0":45.7,"src1":46.05,"tag":""},{"start":43.0,"end":46.85,"src0":46.05,"src1":49.6,"tag":"karam3","role":"karam","line":"Ой, точно! Рома! Его тоже надо поздравить!","altline":"Ой, точно! Вот кого ещё нужно поздравить!"},{"start":46.85,"end":47.2,"src0":49.6,"src1":49.95,"tag":""},{"start":47.2,"end":51.15,"src0":49.95,"src1":54.15,"tag":"kor3","role":"kor","line":"Мы часто видимся, придумываем новые идеи и учимся новому!","altline":"Мы часто видимся, придумываем новые идеи и учимся новому!"},{"start":51.15,"end":51.35,"src0":54.15,"src1":54.35,"tag":""},{"start":51.35,"end":55.45,"src0":54.35,"src1":59.35,"tag":"shared","role":"all","line":"Дорогой наш друг Рома! С наступающим Новым годом!","altline":"С наступающим Новым годом!"},{"start":55.45,"end":61.4,"src0":59.4,"src1":64.15,"tag":"wish-comp","role":"comp","line":"Желаем тебе интересных открытий, добрых друзей и самых замечательных приключений!","altline":"Желаем тебе интересных открытий, добрых друзей и самых замечательных приключений!"},{"start":61.4,"end":63.75,"src0":59.4,"src1":64.15,"tag":"wish-kor","role":"kor","line":"Мы всегда ждём от тебя новых идей!","altline":"Мы всегда ждём от тебя новых идей!"},{"start":63.75,"end":67.6,"src0":59.4,"src1":64.15,"tag":"wish-karam","role":"karam","line":"Пусть в новом году сбываются твои самые заветные мечты!","altline":"Пусть в новом году сбываются твои самые заветные мечты!"},{"start":67.6,"end":74.3,"src0":68.5,"src1":75.2,"tag":""}];
 const DURATION=74.3;
 let currentMode='roma';
-function namedMode(){return gender==='boy' && /^(рома|роман)$/iu.test(name.trim())}
+const NAME_MODES={
+ 'рома':{mode:'roma',spoken:'Рома',gender:'boy'},'роман':{mode:'roma',spoken:'Рома',gender:'boy'},
+ 'костя':{mode:'kostya',spoken:'Костя',gender:'boy'},'константин':{mode:'kostya',spoken:'Костя',gender:'boy'},
+ 'андрей':{mode:'andrey',spoken:'Андрей',gender:'boy'},'аделина':{mode:'adelina',spoken:'Аделина',gender:'girl'},
+ 'марк':{mode:'mark',spoken:'Марк',gender:'boy'},'максим':{mode:'maksim',spoken:'Максим',gender:'boy'},
+ 'егор':{mode:'egor',spoken:'Егор',gender:'boy'},'ваня':{mode:'vanya',spoken:'Ваня',gender:'boy'},'иван':{mode:'vanya',spoken:'Ваня',gender:'boy'}
+};
+function lookupName(value){const k=value.trim().toLocaleLowerCase('ru-RU');return Object.prototype.hasOwnProperty.call(NAME_MODES,k)?NAME_MODES[k]:null}
+function namedMode(){return lookupName(name)?.mode||'general'}
+function selectGenderForName(){const record=lookupName($('name').value);if(record){document.querySelector('[name=gender][value='+record.gender+']').checked=true}}
+function modeStatus(){const record=lookupName(name);return record?'Именная озвучка: '+record.spoken+'.':'Универсальная озвучка, имя ребёнка на открытке.'}
+
 function sourceAt(time){const s=EDIT_TIMELINE.find(x=>time>=x.start&&time<x.end)||EDIT_TIMELINE.at(-1); return s.src0+(s.src1-s.src0)*Math.max(0,Math.min(1,(time-s.start)/(s.end-s.start)))}
 
 function label(str,x,y,size,color='#352619',align='center',maxWidth=1000){ctx.font='700 '+size+'px Arial, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(str,x,y,maxWidth)}
@@ -113,8 +124,8 @@ function render(){
  $('play').textContent=video.paused?'▶ Смотреть':'Ⅱ Пауза';
  requestAnimationFrame(render)
 }
-function apply(){name=$('name').value.trim()||'Рома';gender=document.querySelector('[name=gender]:checked').value}
-async function start(reset){apply();const mode=namedMode()?'roma':'general';if(mode!==currentMode){currentMode=mode;video.src='greeting-v20-'+mode+'.mp4';reset=true;}if(reset)video.currentTime=0;try{await video.play();$('status').textContent=mode==='roma'?'Поздравление с озвученным именем Ромы.':'Универсальная озвучка, имя ребёнка на открытке.'}catch(e){$('status').textContent='Нажми «Смотреть», чтобы запустить видео.'}}
+function apply(){name=$('name').value.trim()||'Рома';selectGenderForName();gender=document.querySelector('[name=gender]:checked').value}
+async function start(reset){apply();const mode=namedMode();if(mode!==currentMode){currentMode=mode;video.src='greeting-v20-'+mode+'.mp4';reset=true;}if(reset)video.currentTime=0;try{await video.play();$('status').textContent=modeStatus()}catch(e){$('status').textContent='Нажми «Смотреть», чтобы запустить видео.'}}
 $('form').addEventListener('submit',e=>{e.preventDefault();start(true);$('stage').scrollIntoView({behavior:'smooth',block:'center'})});
 $('play').addEventListener('click',()=>video.paused?start(video.ended):video.pause());
 $('stop').onclick=()=>{video.pause();video.currentTime=0};
@@ -196,7 +207,7 @@ async function exportGreeting(){
  try{
   // Resume audio inside the original click gesture for Safari/iPhone.
   job.destination=audioForExport();await exportAudio.resume();if(exportJob!==job)return;
-  video.pause();video.preload='auto';const mode=namedMode()?'roma':'general';if(mode!==currentMode){currentMode=mode;video.src='greeting-v20-'+mode+'.mp4'}
+  video.pause();video.preload='auto';const mode=namedMode();if(mode!==currentMode){currentMode=mode;video.src='greeting-v20-'+mode+'.mp4'}
   await waitForVideo();if(exportJob!==job)return;video.currentTime=0;await waitForSeek();if(exportJob!==job)return;
   exportCtx.drawImage(video,0,0,854,480);exportCtx.drawImage(screen,0,0,854,480);
   job.stream=exportCanvas.captureStream(20);for(const t of job.destination.stream.getAudioTracks())job.stream.addTrack(t);
@@ -219,4 +230,4 @@ async function exportGreeting(){
 $('export').onclick=exportGreeting;$('cancelExport').onclick=()=>stopExport(true);
 $('sharefile').onclick=async()=>{if(!savedFile)return;try{await navigator.share({files:[savedFile],title:'Новогоднее поздравление'})}catch(e){if(e.name!=='AbortError')$('exportstatus').textContent='Не получилось открыть меню. Нажми «Сохранить видео».'}};
 window.addEventListener('pagehide',()=>{if(exportJob)stopExport(true);if(saveURL)URL.revokeObjectURL(saveURL)});
-$('name').value='Рома';render();
+$('name').addEventListener('change',selectGenderForName);$('name').value='Рома';render();
