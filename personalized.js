@@ -131,7 +131,50 @@ $('form').addEventListener('submit',e=>{e.preventDefault();start(true);$('stage'
 $('play').addEventListener('click',()=>video.paused?start(video.ended):video.pause());
 $('stop').onclick=()=>{video.pause();video.currentTime=0};
 $('seek').oninput=e=>{video.currentTime=Number(e.target.value)};
-$('fullscreen').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if($('stage').requestFullscreen){try{await $('stage').requestFullscreen();return}catch{}}$('status').textContent='Поверни телефон горизонтально для просмотра на широком экране.'};
+// Keep video and its live personalized overlay unified. iPhone/Telegram may block
+// the system Fullscreen API or device rotation; provide a viewport-filling player.
+const movie=$('movie'),fullscreenButton=$('fullscreen');
+let cinemaTimer=0,nativeCinema=false,cinemaScroll=0;
+function cinemaOpen(){return movie.classList.contains('cinema')}
+function sizeCinema(){
+ if(!cinemaOpen())return;
+ const view=window.visualViewport;
+ const w=view?.width||window.innerWidth,h=view?.height||window.innerHeight;
+ const portrait=h>w;
+ const fw=portrait?h:w,fh=portrait?w:h;
+ const pw=Math.min(fw,fh*16/9),ph=pw*9/16;
+ for(const [key,val] of Object.entries({'--view-w':w,'--view-h':h,'--view-x':view?.offsetLeft||0,'--view-y':view?.offsetTop||0,'--frame-w':fw,'--frame-h':fh,'--picture-w':pw,'--picture-h':ph}))movie.style.setProperty(key,val+'px');
+ movie.style.setProperty('--frame-turn',portrait?'90deg':'0deg');
+}
+function showCinemaControls(){
+ clearTimeout(cinemaTimer);movie.classList.remove('controls-hidden');
+ if(cinemaOpen()&&!video.paused)cinemaTimer=setTimeout(()=>movie.classList.add('controls-hidden'),3500);
+}
+function closeCinema(){
+ if(!cinemaOpen())return;
+ clearTimeout(cinemaTimer);nativeCinema=false;movie.classList.remove('cinema','controls-hidden');
+ document.documentElement.classList.remove('cinema-active');document.body.classList.remove('cinema-active');
+ fullscreenButton.textContent='⛶';fullscreenButton.setAttribute('aria-label','Во весь экран');fullscreenButton.title='Во весь экран';
+ if(document.fullscreenElement===movie)document.exitFullscreen().catch(()=>{});
+ window.scrollTo(0,cinemaScroll);
+}
+function enterCinema(){
+ cinemaScroll=window.scrollY;movie.classList.add('cinema');document.documentElement.classList.add('cinema-active');document.body.classList.add('cinema-active');
+ fullscreenButton.textContent='✕';fullscreenButton.setAttribute('aria-label','Выйти из полноэкранного режима');fullscreenButton.title='Выйти';
+ sizeCinema();showCinemaControls();
+ // Standard fullscreen, when available, removes surrounding browser chrome. On
+ // iPhone there is only native video fullscreen in many WebViews, which would
+ // discard the child's name/photos. Never use native video-only fullscreen.
+ if(document.fullscreenEnabled&&movie.requestFullscreen){movie.requestFullscreen().then(()=>{if(cinemaOpen()){nativeCinema=true;sizeCinema()}else if(document.fullscreenElement===movie)document.exitFullscreen().catch(()=>{})}).catch(()=>{sizeCinema()})}
+}
+fullscreenButton.onclick=()=>cinemaOpen()?closeCinema():enterCinema();
+window.addEventListener('resize',sizeCinema);window.addEventListener('orientationchange',sizeCinema);window.visualViewport?.addEventListener('resize',sizeCinema);window.visualViewport?.addEventListener('scroll',sizeCinema);
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement===movie){nativeCinema=true;sizeCinema()}else if(nativeCinema)closeCinema()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cinemaOpen())closeCinema()});
+$('stage').addEventListener('click',()=>{if(cinemaOpen()){if(movie.classList.contains('controls-hidden'))showCinemaControls();else if(!video.paused){clearTimeout(cinemaTimer);movie.classList.add('controls-hidden')}}});
+movie.querySelector('.controls').addEventListener('pointerdown',showCinemaControls);
+video.addEventListener('play',showCinemaControls);video.addEventListener('pause',showCinemaControls);video.addEventListener('ended',showCinemaControls);
+
 function updateThumb(){
  const item=photos[previewIndex];$('thumb').replaceChildren();if(item){const clone=item.image.cloneNode();clone.style.transform='rotate('+item.rotation+'deg)';$('thumb').append(clone);$('filename').textContent=photos.length===1?item.name:'Добавлено фотографий: '+photos.length+' из '+MAX_PHOTOS}else{$('thumb').textContent='📷';$('filename').textContent='Выбрать фотографии'}
  $('rotate').hidden=!item;$('remove').hidden=!item;$('photoNav').hidden=photos.length<2;$('photoCounter').textContent=(previewIndex+1)+' / '+photos.length;$('prevPhoto').disabled=previewIndex<=0;$('nextPhoto').disabled=previewIndex>=photos.length-1;
@@ -158,7 +201,7 @@ function captureExportFrame(){
  $('exportprogress').value=progress;$('exportstatus').textContent='Создаём видео: '+progress+'%. Не закрывай страницу и не блокируй экран.';
 }
 function setExportLock(locked){
- for(const el of [$('play'),$('stop'),$('seek'),$('export'),$('name'),$('file'),$('rotate'),$('remove'),$('prevPhoto'),$('nextPhoto'),...document.querySelectorAll('#form [name=gender],#form button[type=submit]')])el.disabled=locked;
+ for(const el of [$('play'),$('stop'),$('seek'),$('fullscreen'),$('export'),$('name'),$('file'),$('rotate'),$('remove'),$('prevPhoto'),$('nextPhoto'),...document.querySelectorAll('#form [name=gender],#form button[type=submit]')])el.disabled=locked;
  $('cancelExport').hidden=!locked;if(!locked)updateThumb();
 }
 function resetExportResult(){if(saveURL)URL.revokeObjectURL(saveURL);saveURL=null;savedFile=null;$('savefile').hidden=true;$('sharefile').hidden=true;$('exportprogress').value=0}
