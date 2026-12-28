@@ -14,7 +14,20 @@ const NAME_MODES={
  'андрей':{mode:'andrey',spoken:'Андрей',gender:'boy'},'аделина':{mode:'adelina',spoken:'Аделина',gender:'girl'},
  'марк':{mode:'mark',spoken:'Марк',gender:'boy'},'максим':{mode:'maksim',spoken:'Максим',gender:'boy'},
  'егор':{mode:'egor',spoken:'Егор',gender:'boy'},'ваня':{mode:'vanya',spoken:'Ваня',gender:'boy'},'иван':{mode:'vanya',spoken:'Ваня',gender:'boy'},
- 'лёня':{mode:'lenya',spoken:'Лёня',gender:'boy'},'леня':{mode:'lenya',spoken:'Лёня',gender:'boy'},'леонид':{mode:'lenya',spoken:'Лёня',gender:'boy'},'марта':{mode:'marta',spoken:'Марта',gender:'girl'}
+ 'лёня':{mode:'lenya',spoken:'Лёня',gender:'boy'},'леня':{mode:'lenya',spoken:'Лёня',gender:'boy'},'леонид':{mode:'lenya',spoken:'Лёня',gender:'boy'},'марта':{mode:'marta',spoken:'Марта',gender:'girl'},
+ 'коля':{mode:'kolya',spoken:'Коля',gender:'boy'},'николай':{mode:'kolya',spoken:'Коля',gender:'boy'},
+ 'лёша':{mode:'lesha',spoken:'Лёша',gender:'boy'},'леша':{mode:'lesha',spoken:'Лёша',gender:'boy'},'алексей':{mode:'lesha',spoken:'Лёша',gender:'boy'},
+ 'саша':{mode:'sasha',spoken:'Саша',gender:'boy'},'александр':{mode:'sasha',spoken:'Саша',gender:'boy'},
+ 'дима':{mode:'dima',spoken:'Дима',gender:'boy'},'дмитрий':{mode:'dima',spoken:'Дима',gender:'boy'},
+ 'матвей':{mode:'matvey',spoken:'Матвей',gender:'boy'},
+ 'даня':{mode:'danya',spoken:'Даня',gender:'boy'},'даниил':{mode:'danya',spoken:'Даня',gender:'boy'},
+ 'лёва':{mode:'leva',spoken:'Лёва',gender:'boy'},'лева':{mode:'leva',spoken:'Лёва',gender:'boy'},'лев':{mode:'leva',spoken:'Лёва',gender:'boy'},
+ 'маша':{mode:'masha',spoken:'Маша',gender:'girl'},'мария':{mode:'masha',spoken:'Маша',gender:'girl'},
+ 'ксюша':{mode:'ksyusha',spoken:'Ксюша',gender:'girl'},'ксения':{mode:'ksyusha',spoken:'Ксюша',gender:'girl'},
+ 'полина':{mode:'polina',spoken:'Полина',gender:'girl'},
+ 'вика':{mode:'vika',spoken:'Вика',gender:'girl'},'виктория':{mode:'vika',spoken:'Вика',gender:'girl'},
+ 'оксана':{mode:'oksana',spoken:'Оксана',gender:'girl'},
+ 'оля':{mode:'olya',spoken:'Оля',gender:'girl'},'ольга':{mode:'olya',spoken:'Оля',gender:'girl'}
 };
 function lookupName(value){const k=value.trim().toLocaleLowerCase('ru-RU');return Object.prototype.hasOwnProperty.call(NAME_MODES,k)?NAME_MODES[k]:null}
 function namedMode(){return lookupName(name)?.mode||'general'}
