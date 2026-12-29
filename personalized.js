@@ -31,6 +31,7 @@ const NAME_MODES={
  'алина':{mode:'alina',spoken:'Алина',gender:'girl'},
  'катя':{mode:'katya',spoken:'Катя',gender:'girl'},'екатерина':{mode:'katya',spoken:'Катя',gender:'girl'},
  'никита':{mode:'nikita',spoken:'Никита',gender:'boy'},
+ 'ника':{mode:'nika',spoken:'Ника',gender:'girl'},
  'оля':{mode:'olya',spoken:'Оля',gender:'girl'},'ольга':{mode:'olya',spoken:'Оля',gender:'girl'}
 };
 function lookupName(value){const k=value.trim().toLocaleLowerCase('ru-RU');return Object.prototype.hasOwnProperty.call(NAME_MODES,k)?NAME_MODES[k]:null}
